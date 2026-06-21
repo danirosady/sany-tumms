@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  name      String
+  role      String   @default("operator")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  readings       UnitReading[]
+  serviceEvents  ServiceEvent[]
+}
+
+model Unit {
+  id           String   @id @default(uuid())
+  unitId       String   @unique
+  status       String   @default("active")
+  vehicleType  String
+  vehicleModel String
+  mileage      Int      @default(0)
+  addedDate    DateTime @default(now())
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  positions      TyrePosition[]
+  readings       UnitReading[]
+  serviceEvents  ServiceEvent[]
+}
+
+model Tyre {
+  id           String   @id @default(uuid())
+  serialNumber String   @unique
+  brand        String
+  size         String
+  pattern      String
+  status       String   @default("available")
+  otdMm        Float    @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  positions TyrePosition[]
+}
+
+model TyrePosition {
+  id          String   @id @default(uuid())
+  position    String
+  treadDepth  Float    @default(0)
+  pressure    Float    @default(0)
+  condition   String   @default("good")
+  installDate DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  unitId String
+  unit   Unit  @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  tyreId String @unique
+  tyre   Tyre  @relation(fields: [tyreId], references: [id])
+
+  serviceEvents ServiceEvent[]
+}
+
+model UnitReading {
+  id          String   @id @default(uuid())
+  readingDate DateTime @default(now())
+  hmValue     Int?
+  kmValue     Int?
+  shift       String?
+  createdAt   DateTime @default(now())
+
+  unitId String
+  unit   Unit   @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  userId String?
+  user   User?  @relation(fields: [userId], references: [id])
+}
+
+model ServiceEvent {
+  id          String   @id @default(uuid())
+  eventType   String
+  description String
+  eventDate   DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  unitId    String
+  unit      Unit           @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  positionId String?
+  position   TyrePosition? @relation(fields: [positionId], references: [id])
+  userId    String?
+  user      User?          @relation(fields: [userId], references: [id])
+}
+
+model MaintenanceAlert {
+  id         String    @id @default(uuid())
+  unitId     String
+  position   String
+  hmKm       Int
+  condition  String
+  action     String
+  status     String    @default("pending")
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+}
